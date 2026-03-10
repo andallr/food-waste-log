@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Food Waste Log — Restaurant COGS Tracker</title>
+  <style>
+    :root {
+      --bg:        #1a1a1a;
+      --surface:   #242424;
+      --surface2:  #2e2e2e;
+      --border:    #3a3a3a;
+      --amber:     #d4a017;
+      --amber-dim: #a87c10;
+      --amber-glow:#f0bf3a;
+      --text:      #e8e0d0;
+      --text-muted:#8a8070;
+      --red:       #c0392b;
+      --red-dim:   #e74c3c;
+      --green:     #27ae60;
+      --radius:    6px;
+      --shadow:    0 2px 12px rgba(0,0,0,0.4);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    /* ── Header ── */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 58px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      color: var(--amber-glow);
+    }
+    .logo span { font-size: 22px; }
+    .header-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .btn-print {
+      background: transparent;
+      border: 1px solid var(--amber-dim);
+      color: var(--amber);
+      padding: 6px 14px;
+      border-radius: var(--radius);
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      transition: all 0.15s;
+    }
+    .btn-print:hover {
+      background: var(--amber-dim);
+      color: #000;
+    }
+
+    /* ── Layout ── */
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 24px 20px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 700px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    /* ── Cards ── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+    .card-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+    .card-value {
+      font-size: 32px;
+      font-weight: 700;
+      color: var(--amber-glow);
+      line-height: 1;
+    }
+    .card-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+    .card-value.danger { color: var(--red-dim); }
+    .card-value.ok     { color: var(--green); }
+
+    /* ── COGS bar ── */
+    .cogs-bar-wrap {
+      margin-top: 10px;
+      background: var(--surface2);
+      border-radius: 4px;
+      height: 8px;
+      overflow: hidden;
+    }
+    .cogs-bar-fill {
+      height: 100%;
+      border-radius: 4px;
+      background: var(--amber);
+      transition: width 0.4s ease;
+    }
+
+    /* ── Revenue input card ── */
+    .revenue-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .revenue-card label {
+      font-size: 13px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+    .revenue-input-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .prefix {
+      color: var(--amber);
+      font-size: 18px;
+      font-weight: 700;
+    }
+    input[type="number"], input[type="text"], select {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: var(--radius);
+      padding: 8px 12px;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    input[type="number"]:focus,
+    input[type="text"]:focus,
+    select:focus {
+      border-color: var(--amber);
+    }
+    .revenue-input { width: 140px; font-size: 20px; font-weight: 700; }
+
+    .cogs-readout {
+      margin-left: auto;
+      text-align: right;
+    }
+    .cogs-pct {
+      font-size: 28px;
+      font-weight: 700;
+      line-height: 1;
+    }
+    .cogs-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; }
+
+    /* ── Form ── */
+    .form-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+    .form-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 16px;
+      color: var(--amber-glow);
+    }
+    .form-row {
+      display: grid;
+      grid-template-columns: 2fr 100px 110px 120px 160px auto;
+      gap: 10px;
+      align-items: end;
+    }
+    @media (max-width: 800px) {
+      .form-row {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+    .form-group label {
+      display: block;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      font-weight: 600;
+    }
+    .form-group input,
+    .form-group select { width: 100%; }
+
+    .btn-add {
+      background: var(--amber);
+      border: none;
+      color: #111;
+      font-weight: 700;
+      font-size: 14px;
+      padding: 9px 20px;
+      border-radius: var(--radius);
+      cursor: pointer;
+      transition: background 0.15s;
+      white-space: nowrap;
+    }
+    .btn-add:hover { background: var(--amber-glow); }
+
+    /* ── Table ── */
+    .table-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .table-header {
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+    }
+    .table-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .table-count {
+      font-size: 12px;
+      color: var(--text-muted);
+      background: var(--surface2);
+      padding: 2px 8px;
+      border-radius: 10px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    thead th {
+      text-align: left;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--text-muted);
+      padding: 10px 16px;
+      background: var(--surface2);
+      border-bottom: 1px solid var(--border);
+      font-weight: 600;
+    }
+    tbody tr {
+      border-bottom: 1px solid var(--border);
+      transition: background 0.1s;
+    }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: var(--surface2); }
+    tbody td {
+      padding: 12px 16px;
+      font-size: 13px;
+    }
+    .td-item { font-weight: 600; color: var(--text); }
+    .td-qty  { color: var(--text-muted); }
+    .td-cost { color: var(--amber); font-weight: 700; font-size: 15px; }
+    .td-reason {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .reason-spoilage     { background: rgba(192,57,43,0.25); color: #e74c3c; }
+    .reason-prep         { background: rgba(212,160,23,0.2); color: var(--amber); }
+    .reason-overproduction{ background: rgba(52,152,219,0.2); color: #5dade2; }
+    .reason-dropped      { background: rgba(155,89,182,0.2); color: #a569bd; }
+    .reason-other        { background: rgba(100,100,100,0.25); color: #aaa; }
+
+    .btn-del {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 15px;
+      transition: all 0.15s;
+    }
+    .btn-del:hover {
+      border-color: var(--red);
+      color: var(--red-dim);
+      background: rgba(192,57,43,0.1);
+    }
+
+    .empty-state {
+      padding: 48px 24px;
+      text-align: center;
+      color: var(--text-muted);
+    }
+    .empty-icon { font-size: 36px; margin-bottom: 10px; }
+
+    /* ── Date nav ── */
+    .date-nav {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .date-nav button {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: var(--radius);
+      cursor: pointer;
+      font-size: 13px;
+      transition: all 0.15s;
+    }
+    .date-nav button:hover {
+      border-color: var(--amber);
+      color: var(--amber);
+    }
+    .date-display {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .date-today-badge {
+      font-size: 10px;
+      background: var(--amber);
+      color: #000;
+      padding: 2px 7px;
+      border-radius: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    input[type="date"] {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: var(--radius);
+      padding: 6px 10px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    /* ── Print styles ── */
+    @media print {
+      body { background: #fff; color: #000; font-size: 12px; }
+      header { position: static; background: #fff; border-color: #ccc; }
+      .logo { color: #000; }
+      .btn-print, .form-card, .date-nav button, .btn-del { display: none !important; }
+      .card { background: #f9f9f9; border-color: #ccc; }
+      .card-value { color: #000; }
+      .td-cost { color: #000; }
+      .table-card, .card, .revenue-card { break-inside: avoid; }
+      .no-print { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo"><span>🍽️</span> Food Waste Log</div>
+  <div class="header-meta" id="headerDate"></div>
+  <button class="btn-print no-print" onclick="window.print()">🖨️ Print Report</button>
+</header>
+
+<div class="container">
+
+  <!-- Date Navigation -->
+  <div class="date-nav no-print">
+    <button onclick="shiftDate(-1)">← Prev</button>
+    <span class="date-display" id="dateDisplay"></span>
+    <span class="date-today-badge" id="todayBadge" style="display:none">Today</span>
+    <button onclick="shiftDate(1)">Next →</button>
+    <input type="date" id="datePicker" onchange="jumpToDate(this.value)" style="margin-left:8px" />
+  </div>
+
+  <!-- KPI Row -->
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Today's Waste Cost</div>
+      <div class="card-value" id="todayTotal">$0.00</div>
+      <div class="card-sub" id="todayEntryCount">0 entries</div>
+    </div>
+    <div class="card">
+      <div class="card-title">7-Day Running Total</div>
+      <div class="card-value" id="weekTotal">$0.00</div>
+      <div class="card-sub">rolling 7 days</div>
+    </div>
+  </div>
+
+  <!-- Revenue / COGS -->
+  <div class="revenue-card">
+    <div>
+      <label>Projected Revenue (Today)</label>
+      <div class="revenue-input-wrap">
+        <span class="prefix">$</span>
+        <input type="number" class="revenue-input" id="revenueInput" placeholder="0.00" min="0" step="10" oninput="saveRevenue(); updateCOGS()" />
+      </div>
+    </div>
+    <div style="flex:1;min-width:200px">
+      <div class="cogs-bar-wrap">
+        <div class="cogs-bar-fill" id="cogsBar" style="width:0%"></div>
+      </div>
+      <div style="font-size:11px;color:var(--text-muted);margin-top:4px">Waste % of projected sales</div>
+    </div>
+    <div class="cogs-readout">
+      <div class="cogs-pct" id="cogsPct">—</div>
+      <div class="cogs-label">COGS Waste %</div>
+    </div>
+  </div>
+
+  <!-- Add Entry Form -->
+  <div class="form-card no-print">
+    <div class="form-title">Log Waste Entry</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Item Name</label>
+        <input type="text" id="f-item" placeholder="e.g. Salmon, Romaine, Chicken Thigh" />
+      </div>
+      <div class="form-group">
+        <label>Qty</label>
+        <input type="number" id="f-qty" placeholder="2.5" min="0" step="0.01" />
+      </div>
+      <div class="form-group">
+        <label>Unit</label>
+        <select id="f-unit">
+          <option value="oz">oz</option>
+          <option value="lb">lb</option>
+          <option value="ea">ea</option>
+          <option value="kg">kg</option>
+          <option value="g">g</option>
+          <option value="gal">gal</option>
+          <option value="qt">qt</option>
+          <option value="pint">pint</option>
+          <option value="case">case</option>
+          <option value="bag">bag</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Cost / Unit ($)</label>
+        <input type="number" id="f-cost" placeholder="4.50" min="0" step="0.01" />
+      </div>
+      <div class="form-group">
+        <label>Reason</label>
+        <select id="f-reason">
+          <option value="spoilage">Spoilage</option>
+          <option value="prep">Prep Loss</option>
+          <option value="overproduction">Overproduction</option>
+          <option value="dropped">Dropped / Accident</option>
+          <option value="other">Other</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>&nbsp;</label>
+        <button class="btn-add" onclick="addEntry()">+ Add</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Entries Table -->
+  <div class="table-card">
+    <div class="table-header">
+      <span class="table-title">Waste Entries</span>
+      <span class="table-count" id="entryCountBadge">0 items</span>
+    </div>
+    <div id="tableWrap">
+      <div class="empty-state">
+        <div class="empty-icon">📋</div>
+        <div>No waste entries for this date.</div>
+        <div style="font-size:12px;margin-top:4px">Log your first item above.</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ─────────────────────────────────────────────
+//  State
+// ─────────────────────────────────────────────
+let currentDate = todayKey();
+
+function todayKey() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function storageKey(dateKey) { return `fwl_entries_${dateKey}`; }
+function revenueKey(dateKey) { return `fwl_revenue_${dateKey}`; }
+
+function loadEntries(dateKey) {
+  try { return JSON.parse(localStorage.getItem(storageKey(dateKey))) || []; }
+  catch { return []; }
+}
+
+function saveEntries(dateKey, entries) {
+  localStorage.setItem(storageKey(dateKey), JSON.stringify(entries));
+}
+
+function loadRevenue(dateKey) {
+  return parseFloat(localStorage.getItem(revenueKey(dateKey))) || 0;
+}
+
+function saveRevenue() {
+  const v = parseFloat(document.getElementById('revenueInput').value) || 0;
+  localStorage.setItem(revenueKey(currentDate), v);
+}
+
+// ─────────────────────────────────────────────
+//  Demo seed data (only if localStorage is empty)
+// ─────────────────────────────────────────────
+function seedDemoData() {
+  const today = todayKey();
+  if (localStorage.getItem(storageKey(today))) return; // already has data
+
+  const demoEntries = [
+    { id: uid(), item: 'Atlantic Salmon', qty: 1.5, unit: 'lb', costPerUnit: 18.00, reason: 'spoilage', value: 27.00, time: '07:15 AM' },
+    { id: uid(), item: 'Romaine Hearts (case)', qty: 1, unit: 'case', costPerUnit: 22.50, reason: 'overproduction', value: 22.50, time: '11:30 AM' },
+    { id: uid(), item: 'Chicken Thighs', qty: 3.2, unit: 'lb', costPerUnit: 4.80, reason: 'prep', value: 15.36, time: '02:00 PM' },
+  ];
+  saveEntries(today, demoEntries);
+  localStorage.setItem(revenueKey(today), 4200);
+}
+
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+
+// ─────────────────────────────────────────────
+//  Date Navigation
+// ─────────────────────────────────────────────
+function shiftDate(delta) {
+  const parts = currentDate.split('-').map(Number);
+  const d = new Date(parts[0], parts[1]-1, parts[2]);
+  d.setDate(d.getDate() + delta);
+  currentDate = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  render();
+}
+
+function jumpToDate(val) {
+  if (val) { currentDate = val; render(); }
+}
+
+// ─────────────────────────────────────────────
+//  Add Entry
+// ─────────────────────────────────────────────
+function addEntry() {
+  const item  = document.getElementById('f-item').value.trim();
+  const qty   = parseFloat(document.getElementById('f-qty').value);
+  const unit  = document.getElementById('f-unit').value;
+  const cost  = parseFloat(document.getElementById('f-cost').value);
+  const reason= document.getElementById('f-reason').value;
+
+  if (!item)      { flash('f-item',  'Item name required'); return; }
+  if (isNaN(qty) || qty <= 0) { flash('f-qty', 'Enter a valid quantity'); return; }
+  if (isNaN(cost) || cost < 0) { flash('f-cost', 'Enter a valid cost'); return; }
+
+  const now = new Date();
+  const h = now.getHours(), m = now.getMinutes();
+  const time = `${h%12||12}:${String(m).padStart(2,'0')} ${h>=12?'PM':'AM'}`;
+
+  const entry = {
+    id: uid(),
+    item, qty, unit, costPerUnit: cost, reason,
+    value: parseFloat((qty * cost).toFixed(2)),
+    time
+  };
+
+  const entries = loadEntries(currentDate);
+  entries.push(entry);
+  saveEntries(currentDate, entries);
+
+  document.getElementById('f-item').value = '';
+  document.getElementById('f-qty').value  = '';
+  document.getElementById('f-cost').value = '';
+  render();
+}
+
+function flash(id, msg) {
+  const el = document.getElementById(id);
+  el.style.borderColor = 'var(--red-dim)';
+  el.placeholder = msg;
+  setTimeout(() => { el.style.borderColor = ''; el.placeholder = ''; }, 2000);
+}
+
+// ─────────────────────────────────────────────
+//  Delete Entry
+// ─────────────────────────────────────────────
+function deleteEntry(id) {
+  let entries = loadEntries(currentDate);
+  entries = entries.filter(e => e.id !== id);
+  saveEntries(currentDate, entries);
+  render();
+}
+
+// ─────────────────────────────────────────────
+//  Weekly Total
+// ─────────────────────────────────────────────
+function calcWeekTotal() {
+  const parts = currentDate.split('-').map(Number);
+  let total = 0;
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(parts[0], parts[1]-1, parts[2]);
+    d.setDate(d.getDate() - i);
+    const key = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    const entries = loadEntries(key);
+    total += entries.reduce((s, e) => s + (e.value || 0), 0);
+  }
+  return total;
+}
+
+// ─────────────────────────────────────────────
+//  COGS %
+// ─────────────────────────────────────────────
+function updateCOGS() {
+  const entries = loadEntries(currentDate);
+  const waste = entries.reduce((s,e) => s + (e.value||0), 0);
+  const rev = parseFloat(document.getElementById('revenueInput').value) || 0;
+
+  const pctEl   = document.getElementById('cogsPct');
+  const barEl   = document.getElementById('cogsBar');
+
+  if (rev <= 0) {
+    pctEl.textContent = '—';
+    pctEl.style.color = 'var(--text-muted)';
+    barEl.style.width = '0%';
+    barEl.style.background = 'var(--amber)';
+    return;
+  }
+
+  const pct = (waste / rev) * 100;
+  pctEl.textContent = pct.toFixed(1) + '%';
+  barEl.style.width = Math.min(pct * 5, 100) + '%'; // scale: 20% waste = full bar
+
+  if (pct < 2) {
+    pctEl.style.color = 'var(--green)';
+    barEl.style.background = 'var(--green)';
+  } else if (pct < 5) {
+    pctEl.style.color = 'var(--amber-glow)';
+    barEl.style.background = 'var(--amber)';
+  } else {
+    pctEl.style.color = 'var(--red-dim)';
+    barEl.style.background = 'var(--red-dim)';
+  }
+}
+
+// ─────────────────────────────────────────────
+//  Render
+// ─────────────────────────────────────────────
+function formatDate(key) {
+  const [y,m,d] = key.split('-').map(Number);
+  return new Date(y,m-1,d).toLocaleDateString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+}
+
+function render() {
+  const entries = loadEntries(currentDate);
+  const dayTotal = entries.reduce((s,e) => s+(e.value||0), 0);
+  const weekTotal = calcWeekTotal();
+  const isToday = currentDate === todayKey();
+
+  // Header / date
+  document.getElementById('dateDisplay').textContent = formatDate(currentDate);
+  document.getElementById('headerDate').textContent  = formatDate(currentDate);
+  document.getElementById('todayBadge').style.display = isToday ? 'inline' : 'none';
+  document.getElementById('datePicker').value = currentDate;
+
+  // KPIs
+  document.getElementById('todayTotal').textContent = '$' + dayTotal.toFixed(2);
+  document.getElementById('todayTotal').className = 'card-value' + (dayTotal > 200 ? ' danger' : dayTotal < 50 ? ' ok' : '');
+  document.getElementById('todayEntryCount').textContent = entries.length + ' entr' + (entries.length === 1 ? 'y' : 'ies');
+  document.getElementById('weekTotal').textContent = '$' + weekTotal.toFixed(2);
+  document.getElementById('entryCountBadge').textContent = entries.length + ' item' + (entries.length !== 1 ? 's' : '');
+
+  // Revenue / COGS
+  const savedRev = loadRevenue(currentDate);
+  document.getElementById('revenueInput').value = savedRev || '';
+  updateCOGS();
+
+  // Table
+  const wrap = document.getElementById('tableWrap');
+  if (entries.length === 0) {
+    wrap.innerHTML = `<div class="empty-state"><div class="empty-icon">📋</div><div>No waste entries for this date.</div><div style="font-size:12px;margin-top:4px">Log your first item above.</div></div>`;
+    return;
+  }
+
+  const rows = entries.map(e => `
+    <tr>
+      <td class="td-item">${escHtml(e.item)}</td>
+      <td class="td-qty">${e.qty} ${escHtml(e.unit)}</td>
+      <td>$${e.costPerUnit.toFixed(2)}</td>
+      <td class="td-cost">$${e.value.toFixed(2)}</td>
+      <td><span class="td-reason reason-${e.reason}">${reasonLabel(e.reason)}</span></td>
+      <td style="color:var(--text-muted);font-size:12px">${e.time}</td>
+      <td><button class="btn-del no-print" onclick="deleteEntry('${e.id}')" title="Delete entry">✕</button></td>
+    </tr>`).join('');
+
+  wrap.innerHTML = `
+    <table>
+      <thead>
+        <tr>
+          <th>Item</th>
+          <th>Quantity</th>
+          <th>Cost/Unit</th>
+          <th>Waste Value</th>
+          <th>Reason</th>
+          <th>Time</th>
+          <th class="no-print"></th>
+        </tr>
+      </thead>
+      <tbody>${rows}</tbody>
+      <tfoot>
+        <tr style="background:var(--surface2)">
+          <td colspan="3" style="padding:12px 16px;font-weight:700;color:var(--text-muted);font-size:12px;text-transform:uppercase;letter-spacing:1px">DAILY TOTAL</td>
+          <td class="td-cost" style="font-size:18px">$${dayTotal.toFixed(2)}</td>
+          <td colspan="3"></td>
+        </tr>
+      </tfoot>
+    </table>`;
+}
+
+function reasonLabel(r) {
+  return { spoilage:'Spoilage', prep:'Prep Loss', overproduction:'Overprod.', dropped:'Dropped', other:'Other' }[r] || r;
+}
+
+function escHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+// ─────────────────────────────────────────────
+//  Init
+// ─────────────────────────────────────────────
+seedDemoData();
+render();
+
+// Enter key on item field submits
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && document.getElementById('f-cost') === document.activeElement) addEntry();
+});
+</script>
+</body>
+</html>
